@@ -1,0 +1,69 @@
+# Operating System
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Node.js
+node_modules/
+dist/
+build/
+coverage/
+.npm/
+.eslintcache
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# PHP / Laravel
+/vendor/
+.phpunit.result.cache
+
+# Java / JVM
+target/
+*.class
+
+# Database / Local Data
+*.sqlite
+*.sqlite3
+*.db
+data/
+
+# Docker / Runtime
+*.pid
+*.seed
+tmp/
+temp/
+
+# Reports / Generated
+coverage.xml
+*.lcov
