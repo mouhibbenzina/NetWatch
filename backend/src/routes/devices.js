@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 const DEVICE_STATUSES = ['UP', 'DOWN', 'UNKNOWN', 'MAINTENANCE'];
@@ -14,7 +15,8 @@ router.get('/', requireAuth, async (req, res) => {
   const values = [];
   if (status) { values.push(status); conditions.push(`status = $${values.length}`); }
   if (type) { values.push(type); conditions.push(`type = $${values.length}`); }
-  if (location) { values.push(location); conditions.push(`location = $${values.length}`); }
+  if (location) { values.push(location); conditions.push(`location ILIKE $${values.length}`); values[values.length - 1] = `%${location}%`; }
+  if (req.query.q) { values.push(`%${req.query.q}%`); conditions.push(`(name ILIKE $${values.length} OR ip_address ILIKE $${values.length} OR owner_name ILIKE $${values.length})`); }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   values.push(limit, offset);
   try {
@@ -42,6 +44,7 @@ router.post('/', requireAuth, requireRole('ADMIN'), async (req, res) => {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
       [name.trim(), type.trim(), ip_address || null, mac_address || null, location || null, owner_name || null, status || 'UNKNOWN', purchase_date || null, warranty_end || null]
     );
+    await logAudit({ actorId: req.user.id, action: 'device.create', entityType: 'device', entityId: result.rows[0].id, details: { name, type } });
     res.status(201).json(result.rows[0]);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'Device IP or MAC already exists' });
@@ -83,6 +86,7 @@ router.put('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
       [name, type, ip_address, mac_address, location, owner_name, status, purchase_date, warranty_end, req.params.id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Device not found' });
+    await logAudit({ actorId: req.user.id, action: 'device.update', entityType: 'device', entityId: result.rows[0].id, details: { status } });
     res.json(result.rows[0]);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'Device IP or MAC already exists' });
@@ -95,6 +99,7 @@ router.delete('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
   try {
     const result = await db.query('DELETE FROM devices WHERE id = $1 RETURNING id', [req.params.id]);
     if (!result.rows[0]) return res.status(404).json({ error: 'Device not found' });
+    await logAudit({ actorId: req.user.id, action: 'device.delete', entityType: 'device', entityId: result.rows[0].id });
     res.json({ deleted: true, id: result.rows[0].id });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete device', detail: err.message });

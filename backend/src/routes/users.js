@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 const ROLES = ['ADMIN', 'TECHNICIAN', 'EMPLOYEE'];
@@ -35,6 +36,7 @@ router.post('/', requireAuth, requireRole('ADMIN'), async (req, res) => {
        RETURNING id, name, email, role, is_active, created_at`,
       [name.trim(), email.toLowerCase().trim(), passwordHash, role]
     );
+    await logAudit({ actorId: req.user.id, action: 'user.create', entityType: 'user', entityId: result.rows[0].id, details: { email: result.rows[0].email, role } });
     res.status(201).json(result.rows[0]);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'Email already exists' });
@@ -58,6 +60,7 @@ router.patch('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
       [role, typeof is_active === 'boolean' ? is_active : null, name, req.params.id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'User not found' });
+    await logAudit({ actorId: req.user.id, action: 'user.update', entityType: 'user', entityId: result.rows[0].id, details: { role, is_active, name } });
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: 'Failed to update user', detail: err.message });

@@ -12,6 +12,8 @@ services:
       - netwatch_pgdata:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./database/migrations/001_updated_at_trigger.sql:/docker-entrypoint-initdb.d/03-updated-at.sql:ro
+      - ./database/migrations/002_audit_logs.sql:/docker-entrypoint-initdb.d/04-audit-logs.sql:ro
 
   backend:
     build:

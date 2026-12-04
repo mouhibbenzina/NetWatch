@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
@@ -10,11 +11,13 @@ const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 router.get('/', requireAuth, async (req, res) => {
   try {
     const isEmployee = req.user.role === 'EMPLOYEE';
-    const query = isEmployee
-      ? 'SELECT * FROM incidents WHERE reporter_id = $1 ORDER BY created_at DESC'
-      : 'SELECT * FROM incidents ORDER BY created_at DESC';
-    const params = isEmployee ? [req.user.id] : [];
-    const result = await db.query(query, params);
+    const filters = [];
+    const params = [];
+    if (isEmployee) { params.push(req.user.id); filters.push(`reporter_id = $${params.length}`); }
+    if (req.query.status) { params.push(req.query.status); filters.push(`status = $${params.length}`); }
+    if (req.query.priority) { params.push(req.query.priority); filters.push(`priority = $${params.length}`); }
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+    const result = await db.query(`SELECT * FROM incidents ${where} ORDER BY created_at DESC`, params);
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch incidents', detail: err.message });
@@ -48,6 +51,7 @@ router.post('/', requireAuth, async (req, res) => {
        VALUES ($1,$2,$3,$4,$5,'OPEN') RETURNING *`,
       [req.user.id, device_id || null, title.trim(), description.trim(), priority || 'MEDIUM']
     );
+    await logAudit({ actorId: req.user.id, action: 'incident.create', entityType: 'incident', entityId: result.rows[0].id, details: { priority: result.rows[0].priority } });
     res.status(201).json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: 'Failed to create incident', detail: err.message });
@@ -75,6 +79,7 @@ router.patch('/:id', requireAuth, requireRole('ADMIN', 'TECHNICIAN'), async (req
       [assignee_id, status, priority, title, description, resolvedAt, req.params.id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Incident not found' });
+    await logAudit({ actorId: req.user.id, action: 'incident.update', entityType: 'incident', entityId: result.rows[0].id, details: { status, priority, assignee_id } });
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: 'Failed to update incident', detail: err.message });
