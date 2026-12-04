@@ -8,8 +8,32 @@ export function setToken(token) {
   localStorage.setItem('netwatch_token', token);
 }
 
+function notifyAuthChange() {
+  window.dispatchEvent(new Event('netwatch-auth-change'));
+}
+
 export function clearToken() {
   localStorage.removeItem('netwatch_token');
+  localStorage.removeItem('netwatch_user');
+  notifyAuthChange();
+}
+
+export function getUser() {
+  try {
+    return JSON.parse(localStorage.getItem('netwatch_user') || 'null');
+  } catch {
+    return null;
+  }
+}
+
+export function setUser(user) {
+  localStorage.setItem('netwatch_user', JSON.stringify(user));
+  notifyAuthChange();
+}
+
+export function hasRole(...roles) {
+  const user = getUser();
+  return Boolean(user && roles.includes(user.role));
 }
 
 export async function api(path, options = {}) {
@@ -20,10 +44,16 @@ export async function api(path, options = {}) {
     ...(options.headers || {}),
   };
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json') ? await res.json().catch(() => ({})) : await res.text();
   if (!res.ok) {
     if (res.status === 401) clearToken();
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const message = typeof data === 'object' && data?.error ? data.error : `Request failed (${res.status})`;
+    throw new Error(message);
   }
   return data;
+}
+
+export function apiUrl(path) {
+  return `${API_BASE}${path}`;
 }

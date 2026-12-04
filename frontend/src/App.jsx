@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import Devices from './pages/Devices';
@@ -5,6 +6,8 @@ import Incidents from './pages/Incidents';
 import Maintenance from './pages/Maintenance';
 import Alerts from './pages/Alerts';
 import Login from './pages/Login';
+import Users from './pages/Users';
+import { getUser } from './api';
 
 const navItems = [
   { to: '/', label: 'Dashboard', end: true },
@@ -12,6 +15,7 @@ const navItems = [
   { to: '/incidents', label: 'Incidents' },
   { to: '/maintenance', label: 'Maintenance' },
   { to: '/alerts', label: 'Alerts' },
+  { to: '/users', label: 'Users', roles: ['ADMIN'] },
   { to: '/login', label: 'Login' },
 ];
 
@@ -29,6 +33,16 @@ function BrandMark() {
 }
 
 export default function App() {
+  const [user, setUserState] = useState(getUser());
+  useEffect(() => {
+    const sync = () => setUserState(getUser());
+    window.addEventListener('netwatch-auth-change', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('netwatch-auth-change', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
   return (
     <div className="app">
       <aside className="sidebar">
@@ -42,7 +56,7 @@ export default function App() {
 
         <p className="nav-label">Workspace</p>
         <nav>
-          {navItems.map((item) => (
+          {navItems.filter((item) => !item.roles || (user && item.roles.includes(user.role))).map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
               <span className="nav-dot" aria-hidden="true" />
               <span>{item.label}</span>
@@ -51,7 +65,8 @@ export default function App() {
         </nav>
 
         <div className="sidebar-foot">
-          <p>Monitoring data comes from the external network module.</p>
+          <p>{user ? `${user.name} · ${user.role}` : 'Not signed in'}</p>
+          <p style={{ marginTop: 8 }}>Monitoring data comes from the external network module.</p>
         </div>
       </aside>
 
@@ -62,6 +77,7 @@ export default function App() {
           <Route path="/incidents" element={<Incidents />} />
           <Route path="/maintenance" element={<Maintenance />} />
           <Route path="/alerts" element={<Alerts />} />
+          <Route path="/users" element={<Users />} />
           <Route path="/login" element={<Login />} />
         </Routes>
       </main>
