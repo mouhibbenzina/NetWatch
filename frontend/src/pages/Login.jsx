@@ -62,17 +62,19 @@ export default function Login() {
           </div>
           <div className="field">
             <label htmlFor="email">Email</label>
-            <input id="email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="admin@netwatch.local" required />
+            <input id="email" name="email" autoComplete="email" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="admin@netwatch.local" required />
           </div>
           <div className="field">
             <label htmlFor="password">Password</label>
-            <input id="password" value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" required />
+            <input id="password" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" required />
           </div>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary">Sign in</button>
           </div>
-          {message && <p className="message">{message}</p>}
-          {error && <p className="error">{error}</p>}
+          <div aria-live="polite">
+            {message && <p className="message">{message}</p>}
+            {error && <p className="error">{error}</p>}
+          </div>
         </form>
       </div>
     </div>
