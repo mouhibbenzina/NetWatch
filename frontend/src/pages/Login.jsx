@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { api } from '../api';
+import { api, setToken, clearToken, getToken } from '../api';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [hasToken, setHasToken] = useState(Boolean(getToken()));
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -16,16 +17,24 @@ export default function Login() {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      localStorage.setItem('netwatch_token', data.token);
+      setToken(data.token);
+      setHasToken(true);
       setMessage(`Logged in as ${data.user.name} (${data.user.role})`);
     } catch (err) {
       setError(err.message);
     }
   }
 
+  function logout() {
+    clearToken();
+    setHasToken(false);
+    setMessage('Logged out.');
+  }
+
   return (
     <div>
       <h2>Login</h2>
+      {hasToken && <p>You are logged in. <button type="button" onClick={logout}>Logout</button></p>}
       <form className="form" onSubmit={onSubmit}>
         <label>Email</label>
         <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required />

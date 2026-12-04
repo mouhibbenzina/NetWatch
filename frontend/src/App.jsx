@@ -10,6 +10,7 @@ export default function App() {
       <aside className="sidebar">
         <h1>NetWatch</h1>
         <p className="muted">DSI Console</p>
+        <p className="muted" style={{ fontSize: 12 }}>Network checks are handled by the external networking module.</p>
         <nav>
           <NavLink to="/">Dashboard</NavLink>
           <NavLink to="/devices">Devices</NavLink>
