@@ -101,3 +101,31 @@ Standard error shape:
 ```
 
 Common statuses: `400` validation, `401` unauthenticated, `403` forbidden, `404` not found, `500` server error.
+
+## Users (Admin)
+
+### GET /users
+Returns users (no password hashes).
+
+### POST /users
+Request:
+`json
+{ "name": "New Tech", "email": "tech2@netwatch.local", "password": "TempPass123!", "role": "TECHNICIAN" }
+`
+
+## Maintenance
+
+### GET /maintenance?device_id=1
+List maintenance records (optionally by device).
+
+### POST /maintenance
+Roles: ADMIN, TECHNICIAN
+`json
+{ "device_id": 1, "maintenance_date": "2026-12-04", "action": "Replaced patch cable", "notes": "Port 3" }
+`
+
+## Reports
+
+### GET /reports/summary
+Roles: ADMIN, TECHNICIAN
+Returns device/incident/alert counts for dashboard use.

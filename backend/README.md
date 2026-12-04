@@ -31,6 +31,11 @@ Requires a PostgreSQL database initialized with `../database/schema.sql`.
 | POST | `/api/monitoring/logs` | External (networking) | Ingest monitoring log |
 | GET | `/api/monitoring/logs` | Authenticated | List monitoring logs |
 | GET | `/api/monitoring/alerts` | Authenticated | List alerts |
+| GET | `/api/users` | Admin | List users |
+| POST | `/api/users` | Admin | Create user |
+| GET | `/api/maintenance` | Authenticated | List maintenance records |
+| POST | `/api/maintenance` | Admin/Technician | Create maintenance record |
+| GET | `/api/reports/summary` | Admin/Technician | Dashboard/report summary |
 | GET | `/api/health` | Public | Health check |
 
 ## Notes
