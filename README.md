@@ -242,6 +242,17 @@ NetWatch/
 - **Auditability**: log critical actions (login, device changes, ticket updates).
 - **Transport security**: use HTTPS/TLS in deployment.
 
+## Testing (DSI)
+
+- Test plan: `docs/test-plan.md`
+- Delivery checklist: `docs/delivery-checklist.md`
+- Backend smoke test (with backend running):
+
+```bash
+cd backend
+npm run smoke
+```
+
 ## License
 
 This project is distributed under a **Proprietary / All Rights Reserved** license. See the [LICENSE](./LICENSE) file for details.
