@@ -5,8 +5,11 @@ function requireAuth(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Missing token' });
 
+  const secret = process.env.JWT_SECRET;
+  if (!secret) return res.status(500).json({ error: 'Server auth configuration error' });
+
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, secret);
     req.user = payload; // { id, role, email }
     return next();
   } catch (err) {
