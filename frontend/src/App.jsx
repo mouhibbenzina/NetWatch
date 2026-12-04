@@ -6,22 +6,55 @@ import Maintenance from './pages/Maintenance';
 import Alerts from './pages/Alerts';
 import Login from './pages/Login';
 
+const navItems = [
+  { to: '/', label: 'Dashboard', end: true },
+  { to: '/devices', label: 'Devices' },
+  { to: '/incidents', label: 'Incidents' },
+  { to: '/maintenance', label: 'Maintenance' },
+  { to: '/alerts', label: 'Alerts' },
+  { to: '/login', label: 'Login' },
+];
+
+function BrandMark() {
+  return (
+    <div className="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+        <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
+        <circle cx="8" cy="8" r="0.8" fill="currentColor" />
+        <path d="M8 2.5V1M8 15V13.5M2.5 8H1M15 8H13.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <h1>NetWatch</h1>
-        <p className="muted">DSI Console</p>
-        <p className="muted" style={{ fontSize: 12 }}>Network checks are handled by the external networking module.</p>
+        <div className="brand">
+          <BrandMark />
+          <div>
+            <p className="brand-name">NetWatch</p>
+            <p className="brand-sub">Network operations</p>
+          </div>
+        </div>
+
+        <p className="nav-label">Workspace</p>
         <nav>
-          <NavLink to="/">Dashboard</NavLink>
-          <NavLink to="/devices">Devices</NavLink>
-          <NavLink to="/incidents">Incidents</NavLink>
-          <NavLink to="/maintenance">Maintenance</NavLink>
-          <NavLink to="/alerts">Alerts</NavLink>
-          <NavLink to="/login">Login</NavLink>
+          {navItems.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end}>
+              <span className="nav-dot" aria-hidden="true" />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
         </nav>
+
+        <div className="sidebar-foot">
+          <p>Monitoring data comes from the external network module.</p>
+        </div>
       </aside>
+
       <main className="content">
         <Routes>
           <Route path="/" element={<Dashboard />} />

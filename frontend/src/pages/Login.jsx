@@ -19,7 +19,7 @@ export default function Login() {
       });
       setToken(data.token);
       setHasToken(true);
-      setMessage(`Logged in as ${data.user.name} (${data.user.role})`);
+      setMessage(`Signed in as ${data.user.name} (${data.user.role}).`);
     } catch (err) {
       setError(err.message);
     }
@@ -28,22 +28,53 @@ export default function Login() {
   function logout() {
     clearToken();
     setHasToken(false);
-    setMessage('Logged out.');
+    setMessage('Signed out.');
   }
 
   return (
     <div>
-      <h2>Login</h2>
-      {hasToken && <p>You are logged in. <button type="button" onClick={logout}>Logout</button></p>}
-      <form className="form" onSubmit={onSubmit}>
-        <label>Email</label>
-        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required />
-        <label>Password</label>
-        <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required />
-        <button type="submit">Sign in</button>
-        {message && <p>{message}</p>}
-        {error && <p className="error">{error}</p>}
-      </form>
+      <div className="page-header">
+        <div>
+          <h2>Sign in</h2>
+          <p>Access the NetWatch console with your account.</p>
+        </div>
+      </div>
+
+      <div className="login-wrap">
+        {hasToken && (
+          <div className="panel" style={{ marginBottom: 16 }}>
+            <div className="panel-header" style={{ marginBottom: 0 }}>
+              <div>
+                <h3>Session active</h3>
+                <p>You are signed in on this device.</p>
+              </div>
+              <button type="button" className="btn btn-secondary" onClick={logout}>Sign out</button>
+            </div>
+          </div>
+        )}
+
+        <form className="form" onSubmit={onSubmit}>
+          <div className="panel-header" style={{ marginBottom: 0 }}>
+            <div>
+              <h3>Account</h3>
+              <p>Use your NetWatch credentials.</p>
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input id="email" value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="admin@netwatch.local" required />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input id="password" value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" required />
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary">Sign in</button>
+          </div>
+          {message && <p className="message">{message}</p>}
+          {error && <p className="error">{error}</p>}
+        </form>
+      </div>
     </div>
   );
 }
