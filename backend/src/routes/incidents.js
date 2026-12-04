@@ -3,6 +3,8 @@ const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
+const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 // GET /api/incidents
 router.get('/', requireAuth, async (req, res) => {
@@ -19,16 +21,32 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
+// GET /api/incidents/:id
+router.get('/:id', requireAuth, async (req, res) => {
+  try {
+    const result = await db.query('SELECT * FROM incidents WHERE id = $1', [req.params.id]);
+    const incident = result.rows[0];
+    if (!incident) return res.status(404).json({ error: 'Incident not found' });
+    if (req.user.role === 'EMPLOYEE' && incident.reporter_id !== req.user.id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    res.json(incident);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch incident', detail: err.message });
+  }
+});
+
 // POST /api/incidents
 router.post('/', requireAuth, async (req, res) => {
   const { device_id, title, description, priority } = req.body || {};
   if (!title || !description) return res.status(400).json({ error: 'title and description are required' });
+  if (priority && !PRIORITIES.includes(priority)) return res.status(400).json({ error: `priority must be one of: ${PRIORITIES.join(', ')}` });
 
   try {
     const result = await db.query(
       `INSERT INTO incidents (reporter_id, device_id, title, description, priority, status)
        VALUES ($1,$2,$3,$4,$5,'OPEN') RETURNING *`,
-      [req.user.id, device_id || null, title, description, priority || 'MEDIUM']
+      [req.user.id, device_id || null, title.trim(), description.trim(), priority || 'MEDIUM']
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -39,6 +57,8 @@ router.post('/', requireAuth, async (req, res) => {
 // PATCH /api/incidents/:id (Admin/Technician)
 router.patch('/:id', requireAuth, requireRole('ADMIN', 'TECHNICIAN'), async (req, res) => {
   const { assignee_id, status, priority, title, description } = req.body || {};
+  if (status && !STATUSES.includes(status)) return res.status(400).json({ error: `status must be one of: ${STATUSES.join(', ')}` });
+  if (priority && !PRIORITIES.includes(priority)) return res.status(400).json({ error: `priority must be one of: ${PRIORITIES.join(', ')}` });
   const resolvedAt = status === 'RESOLVED' ? new Date().toISOString() : null;
 
   try {
@@ -58,6 +78,47 @@ router.patch('/:id', requireAuth, requireRole('ADMIN', 'TECHNICIAN'), async (req
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: 'Failed to update incident', detail: err.message });
+  }
+});
+
+// GET /api/incidents/:id/comments
+router.get('/:id/comments', requireAuth, async (req, res) => {
+  try {
+    const incident = await db.query('SELECT id, reporter_id FROM incidents WHERE id = $1', [req.params.id]);
+    if (!incident.rows[0]) return res.status(404).json({ error: 'Incident not found' });
+    if (req.user.role === 'EMPLOYEE' && incident.rows[0].reporter_id !== req.user.id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    const result = await db.query(
+      `SELECT c.*, u.name AS author_name, u.role AS author_role
+       FROM incident_comments c JOIN users u ON u.id = c.author_id
+       WHERE c.incident_id = $1 ORDER BY c.created_at ASC`,
+      [req.params.id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch comments', detail: err.message });
+  }
+});
+
+// POST /api/incidents/:id/comments
+router.post('/:id/comments', requireAuth, async (req, res) => {
+  const { comment } = req.body || {};
+  if (!comment || !comment.trim()) return res.status(400).json({ error: 'comment is required' });
+  try {
+    const incident = await db.query('SELECT id, reporter_id FROM incidents WHERE id = $1', [req.params.id]);
+    if (!incident.rows[0]) return res.status(404).json({ error: 'Incident not found' });
+    if (req.user.role === 'EMPLOYEE' && incident.rows[0].reporter_id !== req.user.id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    const result = await db.query(
+      `INSERT INTO incident_comments (incident_id, author_id, comment)
+       VALUES ($1,$2,$3) RETURNING *`,
+      [req.params.id, req.user.id, comment.trim()]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to create comment', detail: err.message });
   }
 });
 

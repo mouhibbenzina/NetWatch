@@ -131,3 +131,32 @@ Roles: ADMIN, TECHNICIAN
 ### GET /reports/summary
 Roles: ADMIN, TECHNICIAN
 Returns device/incident/alert counts for dashboard use.
+
+## Incident Comments
+
+### GET /incidents/:id/comments
+Returns comments for an incident.
+
+### POST /incidents/:id/comments
+Request:
+```json
+{ "comment": "Checked the switch, reboot required." }
+```
+
+## Alerts
+
+### PATCH /monitoring/alerts/:id/ack
+Roles: ADMIN, TECHNICIAN. Marks alert as acknowledged.
+
+## Users
+
+### PATCH /users/:id
+Role: ADMIN. Request (any subset):
+```json
+{ "role": "TECHNICIAN", "is_active": true, "name": "New Name" }
+```
+
+## Devices
+
+### DELETE /devices/:id
+Role: ADMIN. Deletes a device (cascades logs/alerts/maintenance).

@@ -1,8 +1,9 @@
 const express = require('express');
 const db = require('../db');
-const { requireAuth, requireRole } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
+const LOG_STATUSES = ['UP', 'DOWN', 'TIMEOUT', 'ERROR'];
 
 function requireMonitoringToken(req, res, next) {
   const expected = process.env.MONITORING_SERVICE_TOKEN;
@@ -25,8 +26,14 @@ router.post('/logs', requireMonitoringToken, async (req, res) => {
   if (!device_id || !checked_at || !status) {
     return res.status(400).json({ error: 'device_id, checked_at, and status are required' });
   }
+  if (!LOG_STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status must be one of: ${LOG_STATUSES.join(', ')}` });
+  }
 
   try {
+    const device = await db.query('SELECT id FROM devices WHERE id = $1', [device_id]);
+    if (!device.rows[0]) return res.status(404).json({ error: 'Device not found' });
+
     const result = await db.query(
       `INSERT INTO monitoring_logs (device_id, checked_at, status, latency_ms, details)
        VALUES ($1,$2,$3,$4,$5) RETURNING *`,
@@ -34,7 +41,17 @@ router.post('/logs', requireMonitoringToken, async (req, res) => {
     );
 
     // Update device current status (DSI-side reflection of latest known state)
-    await db.query('UPDATE devices SET status = $1, updated_at = NOW() WHERE id = $2', [status === 'UP' ? 'UP' : 'DOWN', device_id]);
+    const deviceStatus = status === 'UP' ? 'UP' : 'DOWN';
+    await db.query('UPDATE devices SET status = $1, updated_at = NOW() WHERE id = $2', [deviceStatus, device_id]);
+
+    // Auto-create an alert on non-UP status (DSI rule; networking only sends logs)
+    if (status !== 'UP') {
+      await db.query(
+        `INSERT INTO alerts (device_id, type, severity, details)
+         VALUES ($1,$2,$3,$4)`,
+        [device_id, 'DEVICE_DOWN', status === 'TIMEOUT' ? 'HIGH' : 'CRITICAL', details || `Status: ${status}`]
+      );
+    }
 
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -62,6 +79,21 @@ router.get('/alerts', requireAuth, async (_req, res) => {
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch alerts', detail: err.message });
+  }
+});
+
+// PATCH /api/monitoring/alerts/:id/ack (Admin/Technician)
+router.patch('/alerts/:id/ack', requireAuth, async (req, res) => {
+  if (!['ADMIN', 'TECHNICIAN'].includes(req.user.role)) return res.status(403).json({ error: 'Forbidden' });
+  try {
+    const result = await db.query(
+      `UPDATE alerts SET acknowledged_at = NOW(), acknowledged_by = $1 WHERE id = $2 RETURNING *`,
+      [req.user.id, req.params.id]
+    );
+    if (!result.rows[0]) return res.status(404).json({ error: 'Alert not found' });
+    res.json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to acknowledge alert', detail: err.message });
   }
 });
 

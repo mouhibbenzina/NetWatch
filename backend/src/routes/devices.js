@@ -3,11 +3,19 @@ const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
+const DEVICE_STATUSES = ['UP', 'DOWN', 'UNKNOWN', 'MAINTENANCE'];
 
 // GET /api/devices
-router.get('/', requireAuth, async (_req, res) => {
+router.get('/', requireAuth, async (req, res) => {
+  const { status, type, location } = req.query;
+  const conditions = [];
+  const values = [];
+  if (status) { values.push(status); conditions.push(`status = $${values.length}`); }
+  if (type) { values.push(type); conditions.push(`type = $${values.length}`); }
+  if (location) { values.push(location); conditions.push(`location = $${values.length}`); }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   try {
-    const result = await db.query('SELECT * FROM devices ORDER BY id DESC');
+    const result = await db.query(`SELECT * FROM devices ${where} ORDER BY id DESC`, values);
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch devices', detail: err.message });
@@ -18,15 +26,19 @@ router.get('/', requireAuth, async (_req, res) => {
 router.post('/', requireAuth, requireRole('ADMIN'), async (req, res) => {
   const { name, type, ip_address, mac_address, location, owner_name, status, purchase_date, warranty_end } = req.body || {};
   if (!name || !type) return res.status(400).json({ error: 'name and type are required' });
+  if (status && !DEVICE_STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status must be one of: ${DEVICE_STATUSES.join(', ')}` });
+  }
 
   try {
     const result = await db.query(
       `INSERT INTO devices (name, type, ip_address, mac_address, location, owner_name, status, purchase_date, warranty_end)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-      [name, type, ip_address || null, mac_address || null, location || null, owner_name || null, status || 'UNKNOWN', purchase_date || null, warranty_end || null]
+      [name.trim(), type.trim(), ip_address || null, mac_address || null, location || null, owner_name || null, status || 'UNKNOWN', purchase_date || null, warranty_end || null]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'Device IP or MAC already exists' });
     res.status(500).json({ error: 'Failed to create device', detail: err.message });
   }
 });
@@ -45,6 +57,9 @@ router.get('/:id', requireAuth, async (req, res) => {
 // PUT /api/devices/:id (Admin)
 router.put('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
   const { name, type, ip_address, mac_address, location, owner_name, status, purchase_date, warranty_end } = req.body || {};
+  if (status && !DEVICE_STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status must be one of: ${DEVICE_STATUSES.join(', ')}` });
+  }
   try {
     const result = await db.query(
       `UPDATE devices SET
@@ -64,7 +79,19 @@ router.put('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
     if (!result.rows[0]) return res.status(404).json({ error: 'Device not found' });
     res.json(result.rows[0]);
   } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'Device IP or MAC already exists' });
     res.status(500).json({ error: 'Failed to update device', detail: err.message });
+  }
+});
+
+// DELETE /api/devices/:id (Admin)
+router.delete('/:id', requireAuth, requireRole('ADMIN'), async (req, res) => {
+  try {
+    const result = await db.query('DELETE FROM devices WHERE id = $1 RETURNING id', [req.params.id]);
+    if (!result.rows[0]) return res.status(404).json({ error: 'Device not found' });
+    res.json({ deleted: true, id: result.rows[0].id });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete device', detail: err.message });
   }
 });
 
