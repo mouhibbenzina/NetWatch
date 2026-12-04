@@ -160,3 +160,11 @@ Role: ADMIN. Request (any subset):
 
 ### DELETE /devices/:id
 Role: ADMIN. Deletes a device (cascades logs/alerts/maintenance).
+
+## Reports (CSV)
+
+### GET /reports/incidents.csv
+Role: ADMIN/TECHNICIAN. Downloads incidents CSV report.
+
+### GET /reports/devices.csv
+Role: ADMIN/TECHNICIAN. Downloads devices CSV report.

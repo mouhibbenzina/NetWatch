@@ -8,14 +8,20 @@ const DEVICE_STATUSES = ['UP', 'DOWN', 'UNKNOWN', 'MAINTENANCE'];
 // GET /api/devices
 router.get('/', requireAuth, async (req, res) => {
   const { status, type, location } = req.query;
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
   const conditions = [];
   const values = [];
   if (status) { values.push(status); conditions.push(`status = $${values.length}`); }
   if (type) { values.push(type); conditions.push(`type = $${values.length}`); }
   if (location) { values.push(location); conditions.push(`location = $${values.length}`); }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  values.push(limit, offset);
   try {
-    const result = await db.query(`SELECT * FROM devices ${where} ORDER BY id DESC`, values);
+    const result = await db.query(
+      `SELECT * FROM devices ${where} ORDER BY id DESC LIMIT $${values.length - 1} OFFSET $${values.length}`,
+      values
+    );
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch devices', detail: err.message });
