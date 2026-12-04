@@ -2,6 +2,8 @@ import { NavLink, Route, Routes } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import Devices from './pages/Devices';
 import Incidents from './pages/Incidents';
+import Maintenance from './pages/Maintenance';
+import Alerts from './pages/Alerts';
 import Login from './pages/Login';
 
 export default function App() {
@@ -15,6 +17,8 @@ export default function App() {
           <NavLink to="/">Dashboard</NavLink>
           <NavLink to="/devices">Devices</NavLink>
           <NavLink to="/incidents">Incidents</NavLink>
+          <NavLink to="/maintenance">Maintenance</NavLink>
+          <NavLink to="/alerts">Alerts</NavLink>
           <NavLink to="/login">Login</NavLink>
         </nav>
       </aside>
@@ -23,6 +27,8 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/devices" element={<Devices />} />
           <Route path="/incidents" element={<Incidents />} />
+          <Route path="/maintenance" element={<Maintenance />} />
+          <Route path="/alerts" element={<Alerts />} />
           <Route path="/login" element={<Login />} />
         </Routes>
       </main>
