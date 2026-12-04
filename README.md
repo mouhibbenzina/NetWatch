@@ -202,6 +202,17 @@ cp .env.example .env   # create this file when implementation starts
 
 > **Note:** This repository is initialized as the project foundation. Implementation modules should follow the architecture and workflow described above.
 
+### Docker (Dev)
+
+```bash
+docker compose up --build
+```
+
+Services:
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:3001/api/health
+- PostgreSQL: localhost:5432 (db: `netwatch`, user/pass: `postgres`)
+
 ## Project Structure
 
 A recommended structure as development progresses:
