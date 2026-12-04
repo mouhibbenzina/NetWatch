@@ -8,6 +8,7 @@
 
 <p align="center">
   <img alt="Status" src="https://img.shields.io/badge/status-active-22c55e" />
+  <img alt="CI" src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF" />
   <img alt="Scope" src="https://img.shields.io/badge/scope-DSI%20%2B%20Network-3b82f6" />
   <img alt="Backend" src="https://img.shields.io/badge/backend-Node.js%20%2B%20Express-0f766e" />
   <img alt="Frontend" src="https://img.shields.io/badge/frontend-React%20%2B%20Vite-2563eb" />
@@ -40,12 +41,14 @@ It is designed as a practical 3rd-year engineering project that combines **Rése
 | Module | What it delivers |
 |---|---|
 | **Auth & RBAC** | JWT login, role-based access (Admin / Technician / Employee). |
-| **Device/Asset Inventory** | CRUD, search/filter, status, owner, location, warranty tracking. |
+| **User Management** | Admin page to create users and enable/disable accounts. |
+| **Device/Asset Inventory** | CRUD, search/filter, CSV export, status, owner, location, warranty tracking. |
 | **Monitoring Interface** | Ingests logs from the external networking component, stores history, updates device state, creates alerts. |
 | **Alerts** | Alert list with severity and acknowledgement workflow. |
-| **Incident Management** | Ticket creation, assignment, status workflow, comments, resolution tracking. |
+| **Incident Management** | Ticket creation, assignment, status workflow, comments, resolution tracking, CSV export. |
 | **Maintenance** | Maintenance history per device. |
 | **Reports** | Dashboard summary + CSV exports (devices/incidents). |
+| **Audit Trail** | Audit log table for sensitive DSI actions. |
 
 ## Architecture
 
@@ -215,6 +218,8 @@ Header: x-service-token: <MONITORING_SERVICE_TOKEN>
 - [Diagrams (Use Case / ERD / Workflow)](docs/diagrams.md)
 - [API Contract](docs/api-contract.md)
 - [Test Plan](docs/test-plan.md)
+- [Security Audit (DSI)](docs/security-audit.md)
+- [Production Hardening](docs/production-hardening.md)
 - [Delivery Checklist](docs/delivery-checklist.md)
 
 ## Testing
