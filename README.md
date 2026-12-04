@@ -1,42 +1,53 @@
-# NetWatch
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="NetWatch banner" width="100%" />
+</p>
 
-**NetWatch** is an integrated network monitoring and IT service information system. It centralizes network device monitoring, IT asset inventory, and incident/ticket management into one web platform for organizations such as universities, labs, and small-to-medium businesses.
+<p align="center">
+  <b>Monitor infrastructure. Manage IT assets. Resolve incidents faster.</b>
+</p>
 
-## Table of Contents
+<p align="center">
+  <img alt="Status" src="https://img.shields.io/badge/status-active-22c55e" />
+  <img alt="Scope" src="https://img.shields.io/badge/scope-DSI%20%2B%20Network-3b82f6" />
+  <img alt="Backend" src="https://img.shields.io/badge/backend-Node.js%20%2B%20Express-0f766e" />
+  <img alt="Frontend" src="https://img.shields.io/badge/frontend-React%20%2B%20Vite-2563eb" />
+  <img alt="Database" src="https://img.shields.io/badge/database-PostgreSQL-336791" />
+  <img alt="License" src="https://img.shields.io/badge/license-Proprietary-red" />
+</p>
 
-- [Overview](#overview)
-- [Core Features](#core-features)
-- [System Architecture](#system-architecture)
-- [Application Logic & Usage Flow](#application-logic--usage-flow)
-- [User Roles](#user-roles)
-- [Main Data Entities](#main-data-entities)
-- [Suggested Tech Stack](#suggested-tech-stack)
-- [Getting Started](#getting-started)
-- [Project Structure](#project-structure)
-- [Security Considerations](#security-considerations)
-- [License](#license)
+---
 
-## Overview
+## What is NetWatch?
 
-Many organizations track network infrastructure in spreadsheets and handle IT incidents informally. This leads to poor visibility, slow troubleshooting, missing asset history, and weak accountability.
+**NetWatch** is an integrated **network monitoring and IT service information system** built to give organizations a single source of truth for:
 
-**NetWatch** solves this by providing:
+- **Network visibility** — device status, latency, alerts, and monitoring history.
+- **IT asset management** — inventory, ownership, location, warranty, and maintenance.
+- **Incident operations** — ticket reporting, assignment, tracking, and resolution.
+- **Decision support** — dashboards and CSV reports for real operational follow-up.
 
-- **Network visibility**: monitor device availability, latency, and status.
-- **Information management**: maintain a structured inventory of IT assets and maintenance history.
-- **Operational workflow**: manage incidents from report to resolution with clear ownership and status tracking.
+It is designed as a practical 3rd-year engineering project that combines **Réseau**, **Système d'Information**, and **Développement SI** into one coherent product.
+
+## Why This Project Stands Out
+
+- **Real-world use case**: solves a common problem in universities, labs, and SMEs.
+- **Clean system boundary**: networking checks are modular/external, while the DSI platform owns data, workflows, and UI.
+- **End-to-end delivery**: specs, diagrams, database, API, frontend, Docker, tests, and delivery checklist.
+- **Production-minded DSI**: RBAC, validation, audit-friendly records, CSV exports, and service-token protection for ingestion.
 
 ## Core Features
 
-| Module | Capabilities |
+| Module | What it delivers |
 |---|---|
-| **Authentication & RBAC** | Secure login, role-based access for Admin, Technician, and Employee users. |
-| **Network Monitoring** | Register network devices, run periodic ping/port checks, track uptime/latency, raise alerts on failures. |
-| **IT Asset Inventory** | Store asset details (IP/MAC, location, owner, warranty), search/filter assets, record maintenance history. |
-| **Incident Management** | Create tickets, assign technicians, set priority/status, track comments and resolution time. |
-| **Dashboard & Reports** | View network health, uptime statistics, incident metrics, and export reports (PDF/CSV). |
+| **Auth & RBAC** | JWT login, role-based access (Admin / Technician / Employee). |
+| **Device/Asset Inventory** | CRUD, search/filter, status, owner, location, warranty tracking. |
+| **Monitoring Interface** | Ingests logs from the external networking component, stores history, updates device state, creates alerts. |
+| **Alerts** | Alert list with severity and acknowledgement workflow. |
+| **Incident Management** | Ticket creation, assignment, status workflow, comments, resolution tracking. |
+| **Maintenance** | Maintenance history per device. |
+| **Reports** | Dashboard summary + CSV exports (devices/incidents). |
 
-## System Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -46,26 +57,22 @@ flowchart LR
         E[Employee]
     end
 
-    subgraph Frontend
-        UI[Web Dashboard / UI]
+    subgraph Frontend[React Frontend]
+        UI[NetWatch DSI Console]
     end
 
-    subgraph Backend
-        API[Backend API]
-        AUTH[Auth & RBAC Service]
-        MON[Monitoring Scheduler]
-        NOTIF[Notification Service]
+    subgraph Backend[Node.js / Express API]
+        API[REST API]
+        AUTH[JWT + RBAC]
+        REPORTS[Reports / CSV]
     end
 
-    subgraph Data
-        DB[(Database)]
+    subgraph Data[PostgreSQL]
+        DB[(NetWatch DB)]
     end
 
-    subgraph Network
-        D1[Router]
-        D2[Switch]
-        D3[Server]
-        D4[Printer / PC / AP]
+    subgraph Network[External Networking Module - Not DSI Owned]
+        MON[Ping / Port / SNMP Checks]
     end
 
     A --> UI
@@ -74,184 +81,170 @@ flowchart LR
     UI --> API
     API --> AUTH
     API --> DB
-    API --> MON
-    MON --> DB
-    MON --> D1
-    MON --> D2
-    MON --> D3
-    MON --> D4
-    MON --> NOTIF
-    NOTIF --> UI
-    API --> NOTIF
+    API --> REPORTS
+    MON -->|POST /api/monitoring/logs + x-service-token| API
 ```
 
-## Application Logic & Usage Flow
-
-### 1. Setup & Configuration
-1. An **Admin** creates user accounts and assigns roles.
-2. The Admin registers network devices and IT assets (name, type, IP/MAC, location, owner, warranty).
-3. Monitoring rules are configured (check interval, timeout, alert thresholds).
-
-### 2. Network Monitoring Cycle
-1. The **Monitoring Scheduler** periodically checks registered devices (e.g., ping or TCP port check).
-2. Each check produces a monitoring log: timestamp, status (Up/Down), latency, and error details if any.
-3. If a device becomes unreachable or exceeds thresholds, the system creates an **alert**.
-4. The **Notification Service** sends the alert to the dashboard and optionally by email.
-5. Admins/Technicians review the dashboard for current network health and uptime trends.
-
-### 3. Incident Management Workflow
-1. An **Employee** (or technician/admin) submits an incident ticket, optionally linked to a device.
-2. The ticket includes description, priority, category, and affected asset.
-3. An **Admin** or lead technician assigns the ticket to an **IT Technician**.
-4. The Technician investigates, updates status (`Open -> In Progress -> Resolved -> Closed`), and adds resolution notes.
-5. The system records timestamps for reporting (response time, resolution time).
-
-### 4. Reporting & Decision-Making
-1. Admins generate reports on uptime, recurring failures, incident volume, and maintenance history.
-2. Reports support operational decisions: asset replacement, maintenance planning, and network improvement.
-
-### Workflow Diagram
+## Incident Workflow
 
 ```mermaid
-sequenceDiagram
-    participant Admin
-    participant Scheduler
-    participant Device
-    participant DB as Database
-    participant Notif as Notification Service
-    participant Tech as Technician
-    participant User as Employee
-
-    Admin->>DB: Register device & monitoring rules
-    loop Every check interval
-        Scheduler->>Device: Ping / Port check
-        Device-->>Scheduler: Response / Timeout
-        Scheduler->>DB: Store monitoring log
-        alt Device Down / Threshold Breach
-            Scheduler->>Notif: Create alert
-            Notif->>Tech: Notify on dashboard/email
-            Tech->>DB: Create/update incident ticket
-            Tech->>DB: Resolve ticket & add notes
-        end
-    end
-    User->>DB: Submit incident ticket
-    Admin->>DB: Assign ticket to Technician
-    Tech->>DB: Update status & resolution
+stateDiagram-v2
+    [*] --> Open: Ticket created
+    Open --> InProgress: Assigned to technician
+    InProgress --> Resolved: Fix applied
+    Resolved --> Closed: Verified
+    InProgress --> Open: Needs reassignment
+    Resolved --> InProgress: Issue reoccurs
+    Closed --> [*]
 ```
 
-## User Roles
+## Quick Start (Docker)
 
-| Role | Responsibilities | Typical Permissions |
-|---|---|---|
-| **Admin** | System configuration, user management, asset registration, oversight | Full access: users, devices, reports, settings |
-| **IT Technician** | Monitor alerts, handle incidents, perform maintenance | Manage incidents, update device/maintenance records, view reports |
-| **Employee/User** | Report issues, track own tickets | Create tickets, view own ticket status, read allowed asset info |
-
-## Main Data Entities
-
-| Entity | Key Fields | Purpose |
-|---|---|---|
-| **User** | id, name, email, role, password_hash | Authentication and authorization |
-| **Device** | id, name, type, ip_address, mac_address, location, status | Network/IT asset inventory |
-| **MonitoringLog** | id, device_id, checked_at, status, latency_ms, details | Historical monitoring data |
-| **Incident** | id, reporter_id, assignee_id, device_id, priority, status, description | Ticket lifecycle tracking |
-| **Maintenance** | id, device_id, technician_id, date, action, notes | Asset maintenance history |
-| **Alert** | id, device_id, type, severity, created_at, acknowledged_at | Failure/threshold notifications |
-
-## Suggested Tech Stack
-
-> The stack below is a recommended starting point; adapt it to your course requirements.
-
-| Layer | Recommendation |
-|---|---|
-| **Frontend** | React or Vue + Tailwind/Bootstrap |
-| **Backend** | Node.js (Express) / Django / Laravel |
-| **Database** | PostgreSQL or MySQL |
-| **Monitoring** | Ping/TCP checks; optional SNMP for advanced metrics |
-| **Scheduling** | Cron jobs / worker queue |
-| **Authentication** | JWT or secure session auth with RBAC |
-| **Deployment** | Docker + local server or cloud VM |
-
-## Getting Started
-
-### Prerequisites
-
-Before using or developing this project, ensure you have:
-
-- **Git** installed for version control.
-- A chosen runtime (e.g., **Node.js 20+** or **Python 3.11+**) depending on the selected backend.
-- A database server (**PostgreSQL** or **MySQL**).
-- Access to a test network or sample devices/IPs for monitoring checks.
-- Basic understanding of networking concepts: IP addressing, ping/ICMP, ports, and device roles.
-
-### Initial Setup
+The fastest way to run the full DSI stack:
 
 ```bash
-# Clone the repository
 git clone https://github.com/mouhibbenzina/NetWatch.git
 cd NetWatch
-
-# Create environment configuration
-cp .env.example .env   # create this file when implementation starts
-
-# Install dependencies and run (depends on chosen stack)
-# npm install && npm run dev
-# or
-# pip install -r requirements.txt && python manage.py runserver
-```
-
-> **Note:** This repository is initialized as the project foundation. Implementation modules should follow the architecture and workflow described above.
-
-### Docker (Dev)
-
-```bash
 docker compose up --build
 ```
 
 Services:
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:3001/api/health
-- PostgreSQL: localhost:5432 (db: `netwatch`, user/pass: `postgres`)
+- **Frontend:** http://localhost:5173
+- **Backend API:** http://localhost:3001/api/health
+- **PostgreSQL:** localhost:5432 (`netwatch` / `postgres` / `postgres`)
+
+> PostgreSQL initializes automatically with `database/schema.sql` and `database/seed.sql`.
+
+### Default Seed Users (dev)
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@netwatch.local` | `Admin123!` |
+| Technician | `tech@netwatch.local` | `Admin123!` |
+| Employee | `employee@netwatch.local` | `Admin123!` |
+
+## Manual Setup
+
+<details>
+<summary>Run backend and frontend locally</summary>
+
+### 1. Database
+Create a PostgreSQL database and run:
+
+```bash
+psql -d netwatch -f database/schema.sql
+psql -d netwatch -f database/seed.sql
+psql -d netwatch -f database/migrations/001_updated_at_trigger.sql
+```
+
+### 2. Backend
+
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+</details>
+
+## API Preview
+
+| Method | Endpoint | Role | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/login` | Public | Authenticate user |
+| GET | `/api/devices` | Auth | List/filter devices |
+| POST | `/api/devices` | Admin | Create device |
+| POST | `/api/incidents` | Auth | Create incident ticket |
+| PATCH | `/api/incidents/:id` | Admin/Technician | Update/assign/resolve incident |
+| POST | `/api/monitoring/logs` | External service | Ingest monitoring result (service token) |
+| GET | `/api/reports/summary` | Admin/Technician | Dashboard metrics |
+| GET | `/api/reports/incidents.csv` | Admin/Technician | Export incidents CSV |
+
+Full contract: [`docs/api-contract.md`](docs/api-contract.md)
 
 ## Project Structure
 
-A recommended structure as development progresses:
-
 ```text
 NetWatch/
-├── README.md
-├── LICENSE
-├── .gitignore
-├── docs/                  # SRS, UML, ERD, test plan
-├── frontend/              # UI application
-├── backend/               # API, auth, business logic
-│   ├── src/
-│   ├── tests/
-│   └── .env.example
-├── monitoring/            # Scheduler/check workers (can be part of backend)
-└── docker/                # Deployment configs
+├── docs/                  # SRS, diagrams, API contract, test plan, checklist
+│   └── assets/            # README banner/assets
+├── database/              # schema.sql, seed.sql, migrations/
+├── backend/               # Express API (DSI)
+│   ├── src/routes/        # auth, users, devices, incidents, maintenance, monitoring, reports
+│   └── scripts/           # smoke test
+├── frontend/              # React + Vite DSI console
+│   └── src/pages/         # Dashboard, Devices, Incidents, Maintenance, Alerts, Login
+├── docker-compose.yml     # Full local stack
+└── README.md
 ```
 
-## Security Considerations
+## DSI / Networking Boundary (Important)
 
-- **Authentication**: hash passwords (bcrypt/argon2), never store plain text.
-- **Authorization**: enforce RBAC on every API endpoint.
-- **Input validation**: validate and sanitize all user inputs.
-- **Secrets management**: keep credentials in `.env`, never commit secrets.
-- **Network safety**: restrict monitoring permissions to authorized internal ranges.
-- **Auditability**: log critical actions (login, device changes, ticket updates).
-- **Transport security**: use HTTPS/TLS in deployment.
+This repository is intentionally structured to separate responsibilities:
 
-## Testing (DSI)
+- **DSI (this project side):** data model, API, UI, RBAC, workflows, reports, documentation.
+- **Networking (external module):** actual ping/SNMP/port checks, network access, agent deployment.
 
-- Test plan: `docs/test-plan.md`
-- Delivery checklist: `docs/delivery-checklist.md`
-- Backend smoke test (with backend running):
+Integration contract:
+
+```json
+POST /api/monitoring/logs
+Header: x-service-token: <MONITORING_SERVICE_TOKEN>
+
+{
+  "device_id": 1,
+  "checked_at": "2026-12-04T10:00:00Z",
+  "status": "DOWN",
+  "latency_ms": null,
+  "details": "Timeout after 3 attempts"
+}
+```
+
+## Documentation
+
+- [Software Requirements Specification](docs/SRS.md)
+- [Diagrams (Use Case / ERD / Workflow)](docs/diagrams.md)
+- [API Contract](docs/api-contract.md)
+- [Test Plan](docs/test-plan.md)
+- [Delivery Checklist](docs/delivery-checklist.md)
+
+## Testing
 
 ```bash
 cd backend
 npm run smoke
 ```
+
+Smoke test covers API health and auth rejection (run with backend active).
+
+## Roadmap
+
+- [ ] Role-aware UI guards and admin user management page
+- [ ] Charts for uptime/incident trends
+- [ ] PDF report export
+- [ ] Automated integration tests (CI)
+- [ ] Real-time updates (WebSocket/SSE)
+- [ ] Network topology view (when networking module provides topology data)
+
+## Contributing
+
+Contributions, ideas, and feedback are welcome.
+
+1. Fork the repo
+2. Create a branch (`git checkout -b feature/your-feature`)
+3. Commit your changes
+4. Open a Pull Request
+
+If you use this project as inspiration for your own academic/work project, a star is always appreciated.
 
 ## License
 
