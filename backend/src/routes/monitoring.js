@@ -4,10 +4,23 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
+function requireMonitoringToken(req, res, next) {
+  const expected = process.env.MONITORING_SERVICE_TOKEN;
+  if (!expected) {
+    // Dev mode: allow if no token configured. Set MONITORING_SERVICE_TOKEN in production.
+    return next();
+  }
+  const provided = req.header('x-service-token');
+  if (!provided || provided !== expected) {
+    return res.status(401).json({ error: 'Invalid or missing monitoring service token' });
+  }
+  return next();
+}
+
 // POST /api/monitoring/logs
 // Interface for the external networking component (not DSI-owned).
-// In production, protect this endpoint with a service token.
-router.post('/logs', async (req, res) => {
+// Protected by x-service-token when MONITORING_SERVICE_TOKEN is configured.
+router.post('/logs', requireMonitoringToken, async (req, res) => {
   const { device_id, checked_at, status, latency_ms, details } = req.body || {};
   if (!device_id || !checked_at || !status) {
     return res.status(400).json({ error: 'device_id, checked_at, and status are required' });

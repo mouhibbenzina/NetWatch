@@ -75,6 +75,8 @@ Request (any subset):
 > Networking component is external (not DSI-owned). It pushes monitoring results to DSI.
 
 ### POST `/monitoring/logs`
+Headers (when configured): `x-service-token: <MONITORING_SERVICE_TOKEN>`
+
 Request:
 ```json
 {
