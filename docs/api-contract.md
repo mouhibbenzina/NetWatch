@@ -72,11 +72,11 @@ Request (any subset):
 
 ## Monitoring Interface (Networking -> DSI)
 
-> Networking component is external (not DSI-owned). It pushes monitoring results to DSI.
+> Monitoring provider (included RSI agent or external) pushes monitoring results to DSI.
 
 ### GET `/monitoring/targets`
 Headers (when configured): `x-service-token: <MONITORING_SERVICE_TOKEN>`
-Returns active device targets with IP addresses for the external monitoring agent.
+Returns active device targets with IP addresses for the monitoring agent.
 
 Request: none
 

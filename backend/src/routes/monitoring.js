@@ -19,7 +19,7 @@ function requireMonitoringToken(req, res, next) {
 }
 
 // POST /api/monitoring/logs
-// Interface for the external networking component (not DSI-owned).
+// Interface for the monitoring provider (included RSI agent or external component).
 // Protected by x-service-token when MONITORING_SERVICE_TOKEN is configured.
 router.post('/logs', requireMonitoringToken, async (req, res) => {
   const { device_id, checked_at, status, latency_ms, details } = req.body || {};
@@ -44,7 +44,7 @@ router.post('/logs', requireMonitoringToken, async (req, res) => {
     const deviceStatus = status === 'UP' ? 'UP' : 'DOWN';
     await db.query('UPDATE devices SET status = $1, updated_at = NOW() WHERE id = $2', [deviceStatus, device_id]);
 
-    // Auto-create an alert on non-UP status (DSI rule; networking only sends logs)
+    // Auto-create an alert on non-UP status (DSI rule; monitoring provider only sends logs)
     if (status !== 'UP') {
       await db.query(
         `INSERT INTO alerts (device_id, type, severity, details)
