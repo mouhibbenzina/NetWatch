@@ -1,6 +1,6 @@
 # NetWatch — DSI Diagrams
 
-These diagrams describe the **DSI (Information System Development)** scope. The networking check mechanism is external and not owned by DSI.
+These diagrams describe the **DSI (Information System Development)** scope. The included RSI monitoring agent is shown separately; external networking remains outside DSI.
 
 ## 1. Use Case Diagram (DSI)
 
@@ -133,16 +133,16 @@ stateDiagram-v2
     Closed --> [*]
 ```
 
-## 4. DSI / Networking Boundary
+## 4. DSI / Monitoring Boundary
 
 ```mermaid
 flowchart TB
-    subgraph Networking_Not_Mine[Networking Component - Not My Scope]
-        N1[Ping/Port/SNMP Checks]
-        N2[Network Access & Device Reachability]
+    subgraph RSIMonitoring[Included RSI Monitoring Agent]
+        N1[Ping/Port/HTTP Checks]
+        N2[Target Discovery]
     end
 
-    subgraph DSI_My_Scope[DSI Component - My Scope]
+    subgraph DSIMyScope[DSI Component - My Scope]
         D1[Monitoring Logs API/Storage]
         D2[Alerts & Dashboard]
         D3[Assets/Incidents/Maintenance]
@@ -150,6 +150,7 @@ flowchart TB
     end
 
     N1 -->|MonitoringLog / Alert payload| D1
+    N2 -->|GET /api/monitoring/targets| D1
     D1 --> D2
     D2 --> D3
     D3 --> D4

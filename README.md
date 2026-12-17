@@ -32,7 +32,7 @@ It is designed as a practical 3rd-year engineering project that combines **Rése
 ## Why This Project Stands Out
 
 - **Real-world use case**: solves a common problem in universities, labs, and SMEs.
-- **Clean system boundary**: networking checks are modular/external, while the DSI platform owns data, workflows, and UI.
+- **Clean system boundary**: the DSI platform owns data, workflows, and UI; network checks are modular (included monitoring agent for RSI work, with an external provider interface available).
 - **End-to-end delivery**: specs, diagrams, database, API, frontend, Docker, tests, and delivery checklist.
 - **Production-minded DSI**: RBAC, validation, audit-friendly records, CSV exports, and service-token protection for ingestion.
 
@@ -43,7 +43,7 @@ It is designed as a practical 3rd-year engineering project that combines **Rése
 | **Auth & RBAC** | JWT login, role-based access (Admin / Technician / Employee). |
 | **User Management** | Admin page to create users and enable/disable accounts. |
 | **Device/Asset Inventory** | CRUD, search/filter, CSV export, status, owner, location, warranty tracking. |
-| **Monitoring Interface** | Ingests logs from the external networking component, stores history, updates device state, creates alerts. |
+| **Monitoring Interface** | Ingests logs from the monitoring provider (included RSI agent or external), stores history, updates device state, creates alerts. |
 | **Alerts** | Alert list with severity and acknowledgement workflow. |
 | **Incident Management** | Ticket creation, assignment, status workflow, comments, resolution tracking, CSV export. |
 | **Maintenance** | Maintenance history per device. |

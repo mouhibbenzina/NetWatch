@@ -5,9 +5,9 @@
 **Project:** NetWatch — Integrated Network Monitoring & IT Service Information System  
 **Domain split:**
 - **DSI (my scope):** information system design and development (data model, backend, frontend, workflows, reports, documentation).
-- **Networking (not my scope):** real network checks, device reachability mechanisms, network infrastructure access/configuration, and monitoring agent deployment.
+- **RSI (included in this repository):** ping/port/HTTP monitoring checks, target discovery, scheduling, and agent runtime/config. It integrates with DSI through an agreed interface.
 
-This SRS defines the **DSI scope**. Networking is treated as an external provider that supplies monitoring results through an agreed interface.
+This SRS defines the **DSI scope**. The included RSI monitoring agent consumes the DSI interface and supplies monitoring results.
 
 ## 2. Problem Statement
 
@@ -30,7 +30,7 @@ NetWatch (DSI part) provides a centralized information system to manage users, a
 | **Admin** | Manages users, roles, devices/assets, and system configuration. |
 | **IT Technician** | Handles incidents, updates maintenance records, reviews alerts/logs. |
 | **Employee/User** | Reports incidents and tracks own tickets. |
-| **Networking Module (External)** | Not owned by DSI; sends monitoring results/alerts into the system. |
+| **RSI Monitoring Agent (included)** | Runs ping/port/HTTP checks, discovers targets, and submits results through the DSI service-token interface. |
 
 ## 5. Scope
 
@@ -43,11 +43,12 @@ NetWatch (DSI part) provides a centralized information system to manage users, a
 - Dashboard and report generation (PDF/CSV export).
 - Audit trail for important actions.
 - Technical and user documentation.
+- Included RSI monitoring agent (target discovery, ping/port/HTTP checks, scheduling, ingest).
 
-### 5.2 Out of Scope (Networking - Not Mine)
-- Implementing ping/SNMP/port scanning logic on real network infrastructure.
+### 5.2 Out of Scope (External runtime)
+- Real network infrastructure availability and device configuration.
 - Network device credentials, firewall/VLAN/network configuration.
-- Deploying or operating network monitoring agents.
+- SNMP checks (not part of the included agent defaults).
 - Guaranteeing network reachability or network-level delivery.
 
 ## 6. Functional Requirements
@@ -95,7 +96,7 @@ NetWatch (DSI part) provides a centralized information system to manage users, a
 
 ## 8. External Interface Contract (DSI <-> Networking)
 
-The networking component (not my scope) provides data to DSI using an agreed format.
+The monitoring provider (the included RSI agent or an external networking module) provides data to DSI using an agreed format.
 
 ### MonitoringLog payload
 ```json
@@ -123,7 +124,7 @@ DSI is responsible for validating, storing, displaying, and linking these record
 
 ## 9. Assumptions & Constraints
 
-- The networking team/component provides accurate device identifiers and monitoring results.
+- The monitoring provider provides accurate device identifiers and monitoring results.
 - Initial deployment targets a small/medium organization.
 - DSI implementation will use mock/sample monitoring data until networking integration is available.
 - Project timeline follows 3rd-year academic constraints.
