@@ -4,8 +4,9 @@ async function postMonitoringLog({ apiBase, serviceToken, payload, fetchImpl = f
   const url = `${apiBase.replace(/\/$/, '')}/monitoring/logs`;
   let lastErr;
   for (let attempt = 1; attempt <= retries; attempt++) {
+    let res;
     try {
-      const res = await fetchImpl(url, {
+      res = await fetchImpl(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -14,22 +15,24 @@ async function postMonitoringLog({ apiBase, serviceToken, payload, fetchImpl = f
         },
         body: JSON.stringify(payload),
       });
-
-      const text = await res.text();
-      let data;
-      try { data = JSON.parse(text); } catch { data = { raw: text }; }
-      if (!res.ok) {
-        const msg = data && data.error ? data.error : `HTTP ${res.status}`;
-        const err = new Error(`Monitoring ingest failed (${res.status}): ${msg}`);
-        // Do not retry auth/validation errors.
-        if (res.status >= 400 && res.status < 500 && ![408, 429].includes(res.status)) throw err;
-        lastErr = err;
-      } else {
-        return data;
-      }
     } catch (err) {
       lastErr = err;
       if (attempt === retries) break;
+      await sleep(500 * attempt);
+      continue;
+    }
+
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    if (!res.ok) {
+      const msg = data && data.error ? data.error : `HTTP ${res.status}`;
+      const err = new Error(`Monitoring ingest failed (${res.status}): ${msg}`);
+      // Do not retry auth/validation errors.
+      if (res.status >= 400 && res.status < 500 && ![408, 429].includes(res.status)) throw err;
+      lastErr = err;
+    } else {
+      return data;
     }
     await sleep(500 * attempt);
   }
