@@ -1,5 +1,5 @@
 ﻿const { config, validateConfig } = require('./config');
-const { createPool, fetchDevices, closePool } = require('./db');
+const { createPool, fetchDevices, closePool, waitForDb } = require('./db');
 const { checkDevice } = require('./monitor');
 const { postMonitoringLog } = require('./ingest');
 
@@ -73,6 +73,8 @@ async function main() {
   });
 
   const pool = createPool(config.databaseUrl);
+  await waitForDb(pool);
+  log('info', 'db_ready');
   let running = false;
 
   const tick = async () => {
