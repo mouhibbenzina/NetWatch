@@ -119,6 +119,18 @@ test('employee sees only own incidents (BOLA/list protection)', async () => {
   assert.equal(forbidden.status, 403);
 });
 
+test('monitoring targets require service token when configured', async () => {
+  const noToken = await request('/api/monitoring/targets');
+  assert.equal(noToken.status, 401);
+
+  const withToken = await request('/api/monitoring/targets', {
+    headers: { 'x-service-token': process.env.MONITORING_SERVICE_TOKEN },
+  });
+  assert.equal(withToken.status, 200);
+  assert.ok(Array.isArray(withToken.data));
+  assert.ok(withToken.data.every((t) => t.id && t.ip_address));
+});
+
 test('monitoring ingest requires service token when configured', async () => {
   const adminToken = await login('admin@netwatch.local', 'Admin123!');
   const device = await request('/api/devices', {

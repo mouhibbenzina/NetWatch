@@ -59,6 +59,22 @@ router.post('/logs', requireMonitoringToken, async (req, res) => {
   }
 });
 
+// GET /api/monitoring/targets
+// Service-to-service endpoint for the RSI monitoring agent to discover targets.
+router.get('/targets', requireMonitoringToken, async (_req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT id, name, type, ip_address, status
+       FROM devices
+       WHERE ip_address IS NOT NULL AND BTRIM(ip_address) <> ''
+       ORDER BY id ASC`
+    );
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch monitoring targets', detail: err.message });
+  }
+});
+
 // GET /api/monitoring/logs?device_id=
 router.get('/logs', requireAuth, async (req, res) => {
   const { device_id } = req.query;
