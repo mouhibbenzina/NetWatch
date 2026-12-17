@@ -26,6 +26,11 @@ This checklist covers DSI-side production readiness. Networking infrastructure h
 - E2E smoke: `python tests/e2e/smoke_test.py` against a running stack.
 - Monitor container/resource health and disk usage.
 
+## RSI monitoring agent
+- Target discovery uses `GET /api/monitoring/targets` with the service token.
+- Result ingestion uses `POST /api/monitoring/logs` with the service token.
+- The agent runs periodic ping/port/HTTP checks; see `monitoring/README.md`.
+
 ## Security
 - Review `docs/security-audit.md`.
 - Enforce least-privilege roles (Admin/Technician/Employee).

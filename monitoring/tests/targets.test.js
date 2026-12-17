@@ -52,3 +52,13 @@ test('fetchTargetsFromApi retries server failures', async () => {
   assert.deepEqual(result, []);
   assert.equal(calls.length, 2);
 });
+
+test('fetchTargetsFromApi retries transient rate-limit failures', async () => {
+  const { impl, calls } = fakeFetchFactory([
+    { status: 429, body: { error: 'too many requests' } },
+    { status: 200, body: [] },
+  ]);
+  const result = await fetchTargetsFromApi({ apiBase: 'http://api/api', serviceToken: '', fetchImpl: impl, retries: 3 });
+  assert.deepEqual(result, []);
+  assert.equal(calls.length, 2);
+});

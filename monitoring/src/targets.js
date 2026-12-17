@@ -44,7 +44,8 @@ async function fetchTargetsFromApi({
       const message = data && data.error ? data.error : `HTTP ${res.status}`;
       const err = new Error(`Target discovery failed (${res.status}): ${message}`);
       // Auth/config errors will not improve with retries.
-      if (res.status === 401 || res.status === 403 || (res.status >= 400 && res.status < 500)) throw err;
+      if (res.status === 401 || res.status === 403) throw err;
+      if (res.status >= 400 && res.status < 500 && ![408, 429].includes(res.status)) throw err;
       lastErr = err;
     } else if (Array.isArray(data)) {
       return data;
