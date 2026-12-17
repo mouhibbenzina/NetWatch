@@ -35,16 +35,18 @@
       context: ./monitoring
     container_name: netwatch-monitoring
     environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/netwatch
       NETWATCH_API_BASE: http://backend:3001/api
       MONITORING_SERVICE_TOKEN: change-me-monitoring-token
+      MONITOR_TARGET_SOURCE: api
+      MONITOR_TARGETS_PATH: /monitoring/targets
       MONITOR_INTERVAL_MS: 60000
       MONITOR_TIMEOUT_MS: 4000
       MONITOR_CONCURRENCY: 4
       MONITOR_RUN_ONCE: "false"
     depends_on:
-      - db
       - backend
+    cap_add:
+      - NET_RAW
     restart: unless-stopped
 
   frontend:

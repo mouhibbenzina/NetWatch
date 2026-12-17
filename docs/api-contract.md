@@ -74,6 +74,19 @@ Request (any subset):
 
 > Networking component is external (not DSI-owned). It pushes monitoring results to DSI.
 
+### GET `/monitoring/targets`
+Headers (when configured): `x-service-token: <MONITORING_SERVICE_TOKEN>`
+Returns active device targets with IP addresses for the external monitoring agent.
+
+Request: none
+
+Response `200`: array of device objects:
+```json
+[
+  { "id": 1, "name": "Core Router", "type": "router", "ip_address": "192.168.1.1", "status": "UNKNOWN" }
+]
+```
+
 ### POST `/monitoring/logs`
 Headers (when configured): `x-service-token: <MONITORING_SERVICE_TOKEN>`
 

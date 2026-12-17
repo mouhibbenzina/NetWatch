@@ -1,11 +1,23 @@
 ﻿const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parsePortMap } = require('../src/config');
+const { parsePortMap, validateConfig } = require('../src/config');
 const { pickTcpPort, buildHttpUrl } = require('../src/monitor');
 const { parsePingLatency } = require('../src/checks');
 
 test('parsePortMap parses type:port pairs', () => {
   assert.deepEqual(parsePortMap('router:80, server:443, bad:x, printer:9100'), { router: 80, server: 443, printer: 9100 });
+});
+
+test('validateConfig rejects unknown target source', () => {
+  const errors = validateConfig({
+    databaseUrl: 'postgres://x',
+    apiBase: 'http://api/api',
+    targetSource: 'magic',
+    nodeEnv: 'test',
+    intervalMs: 60000,
+    timeoutMs: 4000,
+  });
+  assert.ok(errors.some((e) => e.includes('MONITOR_TARGET_SOURCE')));
 });
 
 test('parsePingLatency parses common outputs', () => {

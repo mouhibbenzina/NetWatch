@@ -2,16 +2,37 @@
 const { createPool, fetchDevices, closePool, waitForDb } = require('./db');
 const { checkDevice } = require('./monitor');
 const { postMonitoringLog } = require('./ingest');
+const { fetchTargetsFromApi } = require('./targets');
 
 function log(level, msg, extra = {}) {
   const payload = { ts: new Date().toISOString(), level, msg, ...extra };
   const line = JSON.stringify(payload);
-  if (level === 'error') console.error(line); else console.log(line);
+  if (level === 'error') console.error(line);
+  else console.log(line);
+}
+
+async function loadTargets(cfg, pool) {
+  if (cfg.targetSource === 'api') {
+    const targets = await fetchTargetsFromApi({
+      apiBase: cfg.apiBase,
+      serviceToken: cfg.serviceToken,
+      targetsPath: cfg.targetsPath,
+    });
+    return targets.map((t) => ({
+      id: t.id,
+      name: t.name || `Device ${t.id}`,
+      type: t.type || 'unknown',
+      ip_address: t.ip_address || null,
+      status: t.status || 'UNKNOWN',
+    }));
+  }
+  if (!pool) throw new Error('Database pool is required for MONITOR_TARGET_SOURCE=db');
+  return fetchDevices(pool);
 }
 
 async function runOnce(pool, cfg) {
-  const devices = await fetchDevices(pool);
-  log('info', 'devices_loaded', { count: devices.length });
+  const devices = await loadTargets(cfg, pool);
+  log('info', 'devices_loaded', { count: devices.length, source: cfg.targetSource });
 
   const results = [];
   let index = 0;
@@ -24,7 +45,13 @@ async function runOnce(pool, cfg) {
       try {
         const result = await checkDevice(device, { timeoutMs: cfg.timeoutMs, tcpPortsByType: cfg.tcpPortsByType });
         results.push(result);
-        log('info', 'device_checked', { device_id: device.id, name: device.name, ip: device.ip_address, status: result.status, latency_ms: result.latency_ms });
+        log('info', 'device_checked', {
+          device_id: device.id,
+          name: device.name,
+          ip: device.ip_address,
+          status: result.status,
+          latency_ms: result.latency_ms,
+        });
         if (!cfg.dryRun) {
           await postMonitoringLog({
             apiBase: cfg.apiBase,
@@ -65,6 +92,8 @@ async function main() {
 
   log('info', 'monitor_start', {
     apiBase: config.apiBase,
+    targetSource: config.targetSource,
+    targetsPath: config.targetsPath,
     intervalMs: config.intervalMs,
     timeoutMs: config.timeoutMs,
     concurrency: config.concurrency,
@@ -72,11 +101,13 @@ async function main() {
     runOnce: config.runOnce,
   });
 
-  const pool = createPool(config.databaseUrl);
-  await waitForDb(pool);
-  log('info', 'db_ready');
-  let running = false;
+  const pool = config.targetSource === 'db' ? createPool(config.databaseUrl) : null;
+  if (pool) {
+    await waitForDb(pool);
+    log('info', 'db_ready');
+  }
 
+  let running = false;
   const tick = async () => {
     if (running) {
       log('warn', 'skip_tick_previous_run_active');
@@ -94,7 +125,7 @@ async function main() {
 
   await tick();
   if (config.runOnce) {
-    await closePool(pool);
+    if (pool) await closePool(pool);
     return;
   }
 
@@ -102,7 +133,7 @@ async function main() {
   const shutdown = async (signal) => {
     log('info', 'shutdown', { signal });
     clearInterval(timer);
-    await closePool(pool);
+    if (pool) await closePool(pool);
     process.exit(0);
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
@@ -116,4 +147,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runOnce };
+module.exports = { runOnce, loadTargets };

@@ -11,6 +11,8 @@ const config = {
   databaseUrl: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/netwatch',
   apiBase: process.env.NETWATCH_API_BASE || 'http://localhost:3001/api',
   serviceToken: process.env.MONITORING_SERVICE_TOKEN || '',
+  targetSource: String(process.env.MONITOR_TARGET_SOURCE || 'api').toLowerCase(),
+  targetsPath: process.env.MONITOR_TARGETS_PATH || '/monitoring/targets',
   intervalMs: Number(process.env.MONITOR_INTERVAL_MS || 60000),
   timeoutMs: Number(process.env.MONITOR_TIMEOUT_MS || 4000),
   concurrency: Math.max(1, Number(process.env.MONITOR_CONCURRENCY || 4)),
@@ -31,8 +33,12 @@ function parsePortMap(value) {
 
 function validateConfig(cfg = config) {
   const errors = [];
-  if (!cfg.databaseUrl) errors.push('DATABASE_URL is required');
+  if (cfg.targetSource === 'db' && !cfg.databaseUrl) errors.push('DATABASE_URL is required');
   if (!cfg.apiBase) errors.push('NETWATCH_API_BASE is required');
+  if (!['api', 'db'].includes(cfg.targetSource)) errors.push('MONITOR_TARGET_SOURCE must be api or db');
+  if (cfg.targetSource === 'api' && cfg.nodeEnv === 'production' && !cfg.serviceToken) {
+    errors.push('MONITORING_SERVICE_TOKEN is required when MONITOR_TARGET_SOURCE=api in production');
+  }
   if (!Number.isFinite(cfg.intervalMs) || cfg.intervalMs < 5000) errors.push('MONITOR_INTERVAL_MS must be >= 5000');
   if (!Number.isFinite(cfg.timeoutMs) || cfg.timeoutMs < 500) errors.push('MONITOR_TIMEOUT_MS must be >= 500');
   return errors;

@@ -74,8 +74,8 @@ flowchart LR
         DB[(NetWatch DB)]
     end
 
-    subgraph Network[External Networking Module - Not DSI Owned]
-        MON[Ping / Port / SNMP Checks]
+    subgraph Network[RSI Monitoring Agent - Network Checks]
+        MON[Ping / Port / HTTP checks]
     end
 
     A --> UI
@@ -85,6 +85,7 @@ flowchart LR
     API --> AUTH
     API --> DB
     API --> REPORTS
+    MON -->|GET /api/monitoring/targets + x-service-token| API
     MON -->|POST /api/monitoring/logs + x-service-token| API
 ```
 
@@ -114,6 +115,7 @@ docker compose up --build
 Services:
 - **Frontend:** http://localhost:5173
 - **Backend API:** http://localhost:3001/api/health
+- **Monitoring agent (RSI):** talks to the backend using the DSI monitoring contract
 - **PostgreSQL:** localhost:5432 (`netwatch` / `postgres` / `postgres`)
 
 > PostgreSQL initializes automatically with `database/schema.sql` and `database/seed.sql`.
@@ -169,6 +171,7 @@ npm run dev
 | POST | `/api/incidents` | Auth | Create incident ticket |
 | PATCH | `/api/incidents/:id` | Admin/Technician | Update/assign/resolve incident |
 | POST | `/api/monitoring/logs` | External service | Ingest monitoring result (service token) |
+| GET | `/api/monitoring/targets` | External service | List monitoring targets (service token) |
 | GET | `/api/reports/summary` | Admin/Technician | Dashboard metrics |
 | GET | `/api/reports/incidents.csv` | Admin/Technician | Export incidents CSV |
 
@@ -186,20 +189,26 @@ NetWatch/
 │   └── scripts/           # smoke test
 ├── frontend/              # React + Vite DSI console
 │   └── src/pages/         # Dashboard, Devices, Incidents, Maintenance, Alerts, Login
+├── monitoring/            # RSI monitoring agent (ping/port/HTTP checks)
 ├── docker-compose.yml     # Full local stack
 └── README.md
 ```
 
 ## DSI / Networking Boundary (Important)
 
-This repository is intentionally structured to separate responsibilities:
+This repository contains the DSI platform and the included RSI monitoring agent. Responsibilities:
 
 - **DSI (this project side):** data model, API, UI, RBAC, workflows, reports, documentation.
-- **Networking (external module):** actual ping/SNMP/port checks, network access, agent deployment.
+- **RSI (included monitoring agent):** ping/port/HTTP checks, target discovery, scheduling, agent runtime/config.
+
+The external networking module can also use the same DSI integration contract; only the DSI integration surface is owned by DSI.
 
 Integration contract:
 
 ```json
+GET /api/monitoring/targets
+Header: x-service-token: <MONITORING_SERVICE_TOKEN>
+
 POST /api/monitoring/logs
 Header: x-service-token: <MONITORING_SERVICE_TOKEN>
 
@@ -221,6 +230,7 @@ Header: x-service-token: <MONITORING_SERVICE_TOKEN>
 - [Security Audit (DSI)](docs/security-audit.md)
 - [Production Hardening](docs/production-hardening.md)
 - [Delivery Checklist](docs/delivery-checklist.md)
+- [Monitoring Agent (RSI)](monitoring/README.md)
 
 ## Testing
 
