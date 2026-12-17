@@ -8,7 +8,6 @@ async function fetchDevices(pool) {
   const res = await pool.query(
     `SELECT id, name, type, ip_address, status
      FROM devices
-     WHERE COALESCE(is_active, true) = true
      ORDER BY id ASC`
   );
   return res.rows;
